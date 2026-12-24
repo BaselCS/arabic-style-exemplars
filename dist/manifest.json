@@ -4,6 +4,6 @@
   "name": "Arabic Style Exemplars (BM25)",
   "version": "0.1.0",
   "minAppVersion": "0.6.1",
-  "description": "Retrieves 4 domain-matched classical Arabic technical prose exemplars via BM25 to anchor Teacher linguistic style (arXiv:2605.20626).",
+  "description": "On-demand BM25 lookup of 4 domain-matched classical Arabic scientific exemplars strictly for refining technical and engineering terminology without altering general prose.",
   "backend": "backend.cjs"
 }

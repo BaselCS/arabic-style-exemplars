@@ -773,67 +773,27 @@ const path = require("node:path");
 
 const EXEMPLAR_COUNT = 4;
 const MAX_PER_BOOK = 2;
-const BASELINE_EXEMPLAR_IDS = [6, 23]         ;
 
-function selectBaselineExemplars(exemplars                           )                   {
-  const byId = new Map(exemplars.map((ex) => [ex.id, ex]));
-  const selected                   = [];
-  const selectedIds = new Set        ();
-  const usedBooks = new Set        ();
+function buildStyleInstructions()         {
+  return `# مهارة انتقاء المصطلحات التقنية والهندسية (Arabic Technical Terminology Lookup)
 
-  for (const id of BASELINE_EXEMPLAR_IDS) {
-    const match = byId.get(id);
-    if (match) {
-      selected.push(match);
-      selectedIds.add(match.id);
-      usedBooks.add(match.book);
-    }
-  }
+تتوفر لك أداة \`retrieve_arabic_style_exemplars\` لاسترجاع **4 نصوص مرجعية** من التراث العلمي العربي عبر \`BM25\` عند الحاجة إلى **اختيار مصطلح تقني أو هندسي دقيق أو تحسين ترجمته العربية**.
 
-  if (selected.length < 2) {
-    const ranked = [...exemplars].sort((a, b) => (b.score !== a.score ? b.score - a.score : a.id - b.id));
-    for (const ex of ranked) {
-      if (selected.length >= 2) break;
-      if (selectedIds.has(ex.id) || usedBooks.has(ex.book)) continue;
-      selected.push(ex);
-      selectedIds.add(ex.id);
-      usedBooks.add(ex.book);
-    }
-    for (const ex of ranked) {
-      if (selected.length >= 2) break;
-      if (selectedIds.has(ex.id)) continue;
-      selected.push(ex);
-      selectedIds.add(ex.id);
-    }
-  }
-
-  return selected;
-}
-
-function buildStyleInstructions(baselines                           )         {
-  const baselineBlocks = baselines
-    .map(
-      (ex, idx) =>
-        `### مرجع ثابت ${idx + 1} [معرف #${ex.id} | ${ex.book} — ${ex.author}]\n> ${ex.quote}`,
-    )
-    .join("\n\n");
-
-  return `# مهارة المحاكاة الأسلوبية بالاسترجاع (Arabic 4-Shot Style ICL — arXiv:2605.20626)
-
-أداة \`retrieve_arabic_style_exemplars\` متاحة لك لاسترجاع **4 أمثلة** محققة من التراث العلمي العربي الرصين عبر خوارزمية \`BM25\` مطابقةً لموضوع الدرس.
-
-## قواعد التشغيل الإلزامية (وكيل المعلم فقط)
-1. **بوابة الاستدعاء المنفرد قبل أي صياغة (شرط صارم):** استدعِ \`retrieve_arabic_style_exemplars\` **كأول أداة منفردة في الدور** — **قبل** كتابة أي مسودة للشرح في التفكير (\`thinking\`)، و**قبل** استدعاء \`plan_init\` أو \`research\` أو توجيه شرح للمتعلم. لا تصغ نص الرد إلا **بعد** وصول الأمثلة الأربعة وقراءتها.
-2. **توقيت الاستدعاء والاستئناف:** استدعِها مرةً واحدة عند مفتتح الجلسة التعليمية، أو عند تخطيط درس جديد، أو عند الانتقال إلى حقل معرفي مغاير، **وكذلك فورًا في أول رد داخل جلسة مستأنفة أو بعد ضغط السياق (\`compaction\`) إذا لم تظهر نتيجة الأداة في السجل المرئي لك**. لا تُكرّر استدعاءها في كل رد قصير ما دامت نتيجتها ماثلة في السجل.
-3. **المحاكاة الأسلوبية لا المضمونية:** الأمثلة المسترجعة (والمثالان الثابتان أدناه) هي **مرجع السبك اللغوي (Style Anchor)** طوال الجلسة:
-   - **حاكِ:** إيجاز العبارة العلمية، متانة السبك النحوي، الربط البرهاني والسببي (\`لأن، فإن، وإذا تقرر ذلك، ومن ثمّ، غير أن\`)، ودقة التمييز بين الحدّ والعرض.
-   - **اجتنب:** نقل موضوع الأمثلة (كالبصريات أو النسبية أو الميكانيكا) إلى درس لا صلة له بها، واجتنب الغريب المهجور والسجع المتكلّف والإنشاء العاطفي، ولا تذكر للمتعلم أنك استدعيت أمثلة أو أداة أسلوبية.
-4. **الفصل الذهني وضبط السلامة اللغوية:** ابنِ الحجة العلمية أو الرياضية أو البرمجية أولًا بدقة تامة، ثم اصبغها صامتًا بإيقاع الأمثلة مع الالتزام التام بالنبرة الجافة (\`Dry register\`) وسياسة القائمة البيضاء للألفاظ التقنية. قبل إخراج الرد، تحقّق من سلامة التركيب النحوي والعددي: لا تُعلن عددًا ثم تعدّ غيره داخل جملة اعتراضية مربكة، ولا تحشر فكرتين داخل شرطة اعتراضية واحدة، واضبط بالتشكيل الكلمات التي يلتبس معناها من دونه (مثل \`مُصدِر\` لا \`مُصدر\`).
-
-## مرجع السبك الأساسي الدائم (مثالان ثابتان)
-اعتمد هذين النصين مرجع سبك فوريًا دائمًا في كل دور — حتى قبل الاسترجاع أو بعد ضغط السياق — وتُكمّلهما أداة \`retrieve_arabic_style_exemplars\` بأربعة أمثلة مطابقة لموضوع الدرس عبر \`BM25\`:
-
-${baselineBlocks}`;
+## قواعد التشغيل (وكيل المعلم فقط)
+1. **استدعاء عند الحاجة فقط (لا تستدعِها دون داعٍ):**
+   - استدعِ \`retrieve_arabic_style_exemplars\` **فقط** عندما تحتاج فعليًا إلى انتقاء مصطلح تقني أو هندسي دقيق، أو صياغة صفة علمية موجزة بدل ترجمة حرفية ركيكة أو عبارة منفية مطوّلة، أو تفسير مفهوم تقني جديد في سياقه.
+   - **لا تستدعِها** دون داعٍ في الردود العادية أو الترحيب أو الأسئلة القصيرة أو عندما تكون المصطلحات واضحة ومستقرة أصلًا، ولا تُكرّر استدعاءها ما دامت نتيجتها كافية في السجل المرئي.
+2. **نطاق الأثر: اختيار المصطلحات فقط — لا تغيير التركيب اللغوي العام:**
+   - وظيفة هذه المهارة محصورة في **انتقاء المصطلحات والألفاظ التقنية والهندسية الدقيقة وترتيب العبارة الهندسية المباشرة** لضمان أفضل ترجمة عربية سلسة ومفهومة.
+   - **حافظ على التركيب اللغوي العام سلسًا وطبيعيًا:** لا تُعِد ترتيب الكلام العام، ولا تحوّل الجمل الشرحية أو الانتقالية إلى أسلوب تراثي متكلّف.
+   - **مثال تطبيقي فارق:**
+     - صياغة ركيكة (تُجنَّب): «فالنماذج اللغوية نماذج غير قادرة ولا تستطيع ولا تفهم» *(نفي مكرّر وترجمة حرفية ثقيلة وربط مفتعل)*.
+     - صياغة محكمة وسلسة (مطلوبة): «النماذج اللغوية هي نماذج عاجزة، نسّاءة، جهولة» *(تركيب لغوي عام سلس وطبيعي، مع انتقاء ألفاظ دقيقة موجزة يسهل فهمها وتطبيقها)*.
+3. **الاستفادة من السياق الكامل لتفسير المصطلح:**
+   - عند النظر في النصوص المسترجعة (أو المعاجم في سياقها)، **لا مانع من أخذ السياق الكامل واستثماره لتفسير المصطلح وضبط حدوده الدقيقة**، بشرط أن يبقى أثر المراجع محصورًا في **دقة اختيار المصطلح وتفسيره** لا في تغيير بنية الكلام العام.
+4. **ضوابط السلامة وعدم تسرّب المضمون:**
+   - لا تنقل موضوع الأمثلة التراثية (كالبصريات أو النسبية أو الميكانيكا) إلى درس لا صلة له بها، واجتنب الغريب المهجور والسجع المتكلّف والإنشاء العاطفي، ولا تذكر للمتعلم أنك استدعيت أمثلة أو أداة.
+   - التزم بالنبرة الجافة (\`Dry register\`) وسياسة القائمة البيضاء للألفاظ التقنية، واضبط بالتشكيل الكلمات التي يلتبس معناها من دونه (مثل \`مُصدِر\` لا \`مُصدر\`).`;
 }
 
                              
@@ -880,8 +840,8 @@ function loadCorpus(dataDirectory        )                                      
 
 function formatExemplarsForTeacher(hits                , input                   )         {
   const lines           = [
-    `## مراجع السبك اللغوي المسترجعة (${hits.length} أمثلة — BM25 لموضوع: «${input.topic}»${input.domain ? ` | التخصص: ${input.domain}` : ""})`,
-    "استعمل هذه النصوص الأربعة مرجعًا للإيقاع والسبك البرهاني والوضوح العلمي فقط؛ لا تنقل مضمونها إلى غير موضعه، ولا تُشر إليها في خطابك للمتعلم:",
+    `## مراجع انتقاء المصطلحات التقنية والهندسية (${hits.length} أمثلة — BM25 لموضوع: «${input.topic}»${input.domain ? ` | التخصص: ${input.domain}` : ""})`,
+    "لك أن تأخذ السياق الكامل لهذه النصوص لفهم دقة المصطلح وتفسيره، لكن استخلص منها **انتقاء المصطلحات والألفاظ التقنية والهندسية الدقيقة فقط**؛ أبقِ التركيب اللغوي العام سلسًا وطبيعيًا، ولا تنقل مضمونها إلى غير موضعه، ولا تُشر إليها في خطابك للمتعلم:",
     "",
   ];
 
@@ -896,8 +856,9 @@ function formatExemplarsForTeacher(hits                , input                  
   });
 
   lines.push(
-    "### خلاصة المحاكاة المطلوبة",
-    "- اكتب الشرح القادم بجزالة هذه النصوص وربطها السببي المحكم، مع الحفاظ التام على النبرة الجافة ودقة المصطلح والقائمة البيضاء التقنية.",
+    "### خلاصة التوظيف المطلوب",
+    "- **انتقِ المصطلح واللفظ الموجز الدقيق فقط** (مثل تحويل العبارات المنفية المترهلة كـ «غير قادرة ولا تستطيع ولا تفهم» إلى ألفاظ سلسة دقيقة كـ «عاجزة، نسّاءة، جهولة»)، ولا بأس باستيعاب السياق الكامل لتفسير المصطلح.",
+    "- **لا تغيّر التركيب اللغوي العام** ولا تُعِد ترتيب الجمل الشرحية والانتقالية بأسلوب تراثي، مع الحفاظ التام على النبرة الجافة والقائمة البيضاء التقنية.",
   );
 
   return lines.join("\n");
@@ -906,7 +867,7 @@ function formatExemplarsForTeacher(hits                , input                  
 function activate(ctx                      )       {
   const { exemplars, source } = loadCorpus(ctx.dataDirectory);
   const retriever = new ArabicExemplarBM25(exemplars);
-  const styleInstructions = buildStyleInstructions(selectBaselineExemplars(exemplars));
+  const styleInstructions = buildStyleInstructions();
 
   ctx.registerInstructions({
     agents: ["teacher"],
@@ -918,10 +879,10 @@ function activate(ctx                      )       {
     create: (context) => [
       {
         name: "retrieve_arabic_style_exemplars",
-        label: "Arabic Style Exemplars (BM25)",
+        label: "Arabic Technical Terminology (BM25)",
         executionMode: "sequential",
         description:
-          "Retrieve 4 domain-matched classical Arabic technical prose exemplars via BM25 to anchor the Teacher's linguistic style. Call ALONE first before drafting prose, plan_init, or research; also call on resumed or compacted sessions if absent from visible history.",
+          "On-demand lookup of 4 domain-matched classical Arabic scientific exemplars via BM25, used ONLY when selecting, translating, or tightening technical and engineering terminology (e.g., replacing verbose literal phrasing with crisp, accurate Arabic terms). Do NOT call routinely or without need; full context may be read to explain a term, but never alter general sentence structure or conversational flow.",
         parameters: {
           type: "object",
           properties: {
@@ -929,7 +890,7 @@ function activate(ctx                      )       {
               type: "string",
               minLength: 1,
               maxLength: 300,
-              description: "موضوع الدرس الحالي أو المفهوم المراد شرحه (بالعربية أو الإنجليزية).",
+              description: "المصطلح التقني أو المفهوم الهندسي المراد اختيار لفظه العربي الدقيق أو تفسيره (بالعربية أو الإنجليزية).",
             },
             domain: {
               type: "string",

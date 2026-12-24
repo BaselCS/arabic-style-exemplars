@@ -56,11 +56,13 @@ describe("arabic-style-exemplars plugin contract", () => {
     assert.equal(instructions.length, 1);
     assert.deepEqual(instructions[0].agents, ["teacher"]);
     assert.match(instructions[0].text, /retrieve_arabic_style_exemplars/);
-    assert.match(instructions[0].text, /### مرجع ثابت 1 \[معرف #6 /);
-    assert.match(instructions[0].text, /### مرجع ثابت 2 \[معرف #23 /);
-    assert.match(instructions[0].text, /كأول أداة منفردة/);
-    assert.match(instructions[0].text, /plan_init/);
-    assert.match(instructions[0].text, /compaction/);
+    assert.match(instructions[0].text, /استدعاء عند الحاجة فقط/);
+    assert.match(instructions[0].text, /المصطلحات والألفاظ التقنية والهندسية/);
+    assert.match(instructions[0].text, /لا تُعِد ترتيب الكلام العام/);
+    assert.match(instructions[0].text, /أخذ السياق الكامل/);
+    assert.match(instructions[0].text, /عاجزة، نسّاءة، جهولة/);
+    assert.doesNotMatch(instructions[0].text, /### مرجع ثابت/);
+    assert.doesNotMatch(instructions[0].text, /كأول أداة منفردة/);
     assert.equal(toolRegistrations.length, 1);
     assert.deepEqual(toolRegistrations[0].agents, ["teacher"]);
     assert.ok(tool, "retrieve_arabic_style_exemplars tool must be registered");
@@ -100,6 +102,8 @@ describe("arabic-style-exemplars plugin contract", () => {
       assert.match(text, /### مثال 3/);
       assert.match(text, /### مثال 4/);
       assert.match(text, /لا تنقل مضمونها/);
+      assert.match(text, /السياق الكامل/);
+      assert.match(text, /لا تغيّر التركيب اللغوي العام/);
     }
 
     // Domain relevance spot-checks:

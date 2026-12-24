@@ -1,12 +1,17 @@
 import fs from "node:fs";
 import path from "node:path";
-import { createRequire } from "node:module";
+import { createRequire, stripTypeScriptTypes } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = path.resolve(root, "..", "..", "..");
-const require = createRequire(path.join(repoRoot, "package.json"));
-const { build } = require("esbuild");
+let esbuildBuild = null;
+try {
+  const require = createRequire(path.join(repoRoot, "package.json"));
+  esbuildBuild = require("esbuild").build;
+} catch {
+  // Standalone plugin directory without workspace esbuild — fall back to Node stripTypeScriptTypes.
+}
 
 const DEFAULT_CSV = path.resolve(
   repoRoot,
@@ -110,15 +115,47 @@ if (fs.existsSync(csvPath)) {
 
 fs.mkdirSync(DIST_DIR, { recursive: true });
 
-await build({
-  entryPoints: [path.join(root, "src", "backend.ts")],
-  outfile: path.join(DIST_DIR, "backend.cjs"),
-  bundle: true,
-  platform: "node",
-  format: "cjs",
-  target: "node20",
-  sourcemap: false,
-});
+if (esbuildBuild) {
+  await esbuildBuild({
+    entryPoints: [path.join(root, "src", "backend.ts")],
+    outfile: path.join(DIST_DIR, "backend.cjs"),
+    bundle: true,
+    platform: "node",
+    format: "cjs",
+    target: "node20",
+    sourcemap: false,
+  });
+} else {
+  const exemplarsJson = fs.readFileSync(EXEMPLARS_JSON, "utf-8").trim();
+  const bm25Js = stripTypeScriptTypes(
+    fs.readFileSync(path.join(root, "src", "bm25.ts"), "utf-8"),
+    { mode: "strip" },
+  ).replace(/^export /gm, "");
+  const backendJs = stripTypeScriptTypes(
+    fs.readFileSync(path.join(root, "src", "backend.ts"), "utf-8"),
+    { mode: "strip" },
+  )
+    .replace(/^import fs from "node:fs";\s*$/m, 'const fs = require("node:fs");')
+    .replace(/^import path from "node:path";\s*$/m, 'const path = require("node:path");')
+    .replace(/^import bundledExemplars from "\.\/exemplars\.json";\s*$/m, "")
+    .replace(/^import\s*\{[\s\S]*?\}\s*from\s*"\.\/bm25\.ts";\s*$/m, "")
+    .replace(/^export function activate/m, "function activate");
+
+  const bundle = `"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.activate = activate;
+
+// src/exemplars.json
+const bundledExemplars = ${exemplarsJson};
+
+// src/bm25.ts
+${bm25Js}
+
+// src/backend.ts
+${backendJs}
+`;
+  fs.writeFileSync(path.join(DIST_DIR, "backend.cjs"), bundle, "utf-8");
+}
 
 fs.writeFileSync(
   path.join(DIST_DIR, "manifest.json"),
@@ -130,7 +167,7 @@ fs.writeFileSync(
       version: "0.1.0",
       minAppVersion: "0.6.1",
       description:
-        "Retrieves 4 domain-matched classical Arabic technical prose exemplars via BM25 to anchor Teacher linguistic style (arXiv:2605.20626).",
+        "On-demand BM25 lookup of 4 domain-matched classical Arabic scientific exemplars strictly for refining technical and engineering terminology without altering general prose.",
       backend: "backend.cjs",
     },
     null,
