@@ -1,0 +1,11 @@
+{
+  "name": "@learnharness/arabic-style-exemplars",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "BM25 retrieval-augmented 4-shot classical Arabic style exemplars for the LearnHarness Teacher agent (arXiv:2605.20626).",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/plugin.test.mjs"
+  }
+}
